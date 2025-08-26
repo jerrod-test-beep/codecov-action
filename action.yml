@@ -80,7 +80,7 @@ inputs:
     required: false
     default: 'false'
   job_code:
-    description: ''
+    description: 'Identifier for the CI job/run to associate this upload with on Codecov; use in matrix or multi-job workflows to correlate uploads and final notifications.'
     required: false
   name:
     description: 'Custom defined name of the upload. Visible in the Codecov UI'
