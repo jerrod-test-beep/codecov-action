@@ -149,7 +149,7 @@ Codecov's Action supports inputs from the user. These inputs, along with their d
 | `gcov_ignore` | Paths to ignore during gcov gathering | Optional
 | `gcov_include` | Paths to include during gcov gathering | Optional
 | `handle_no_reports_found` | If no coverage reports are found, do not raise an exception. | Optional
-| `job_code` |  | Optional
+| `job_code` | Identifier for the CI job/run to associate this upload with on Codecov; useful for correlating uploads and final notifications in matrix or multi-job workflows. | Optional
 | `name` | Custom defined name of the upload. Visible in the Codecov UI | Optional
 | `network_filter` | Specify a filter on the files listed in the network section of the Codecov report. This will only add files whose path begin with the specified filter. Useful for upload-specific path fixing. | Optional
 | `network_prefix` | Specify a prefix on files listed in the network section of the Codecov report. Useful to help resolve path fixing. | Optional
@@ -169,7 +169,7 @@ Codecov's Action supports inputs from the user. These inputs, along with their d
 | `slug` | [Required when using the org token] Set to the owner/repo slug used instead of the private repo token. Only applicable to some Enterprise users. | Optional
 | `swift_project` | Specify the swift project name. Useful for optimization. | Optional
 | `token` | Repository Codecov token. Used to authorize report uploads | Optional
-| `url` | Set to the Codecov instance URl. Used by Dedicated Enterprise Cloud customers. | Optional
+| `url` | Set to the Codecov instance URL. Used by Dedicated Enterprise Cloud customers. | Optional
 | `use_legacy_upload_endpoint` | Use the legacy upload endpoint. | Optional
 | `use_oidc` | Use OIDC instead of token. This will ignore any token supplied | Optional
 | `use_pypi` | Use the pypi version of the CLI instead of from cli.codecov.io. If specified, integrity checking will be bypassed. | Optional
@@ -214,6 +214,69 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           verbose: true
 ```
+
+## Advanced usage
+
+The Action supports a few specialized run modes and installation paths for advanced workflows.
+
+### run_command variants
+
+Use `run_command` to call non-default Codecov CLI flows when you need behavior other than uploading coverage.
+
+1. empty-upload
+
+   When to use: initialize a commit on Codecov early in your pipeline (before coverage exists) so statuses can appear promptly; helpful for long builds.
+
+   ```yaml
+   - name: Initialize Codecov commit status (no coverage yet)
+     uses: codecov/codecov-action@v5
+     with:
+       run_command: empty-upload
+       # Optional: create/refresh the record even if it already exists
+       force: true
+       # Auth can be a token or OIDC
+       token: ${{ secrets.CODECOV_TOKEN }}
+       # use_oidc: true
+   ```
+
+2. pr-base-picking
+
+   When to use: explicitly choose the comparison base for PR coverage (e.g., after a rebase or in monorepos where the default base isn’t ideal).
+
+   ```yaml
+   - name: Re-pick PR base for Codecov comparison
+     uses: codecov/codecov-action@v5
+     with:
+       run_command: pr-base-picking
+       # Use the PR’s base SHA or a specific commit SHA
+       base_sha: ${{ github.event.pull_request.base.sha }}
+       token: ${{ secrets.CODECOV_TOKEN }}
+   ```
+
+3. send-notifications
+
+   When to use: trigger Codecov PR comments and commit status notifications after all uploads are finished (typically the last step of a matrix build).
+
+   ```yaml
+   - name: Trigger Codecov notifications (after uploads)
+     uses: codecov/codecov-action@v5
+     with:
+       run_command: send-notifications
+       token: ${{ secrets.CODECOV_TOKEN }}
+   ```
+
+### Using PyPI for the CLI
+
+If your environment prefers Python/pip or blocks direct downloads from cli.codecov.io, you can have the Action use the PyPI-distributed CLI instead:
+
+```yaml
+- uses: codecov/codecov-action@v5
+  with:
+    use_pypi: true
+    token: ${{ secrets.CODECOV_TOKEN }}
+```
+
+> Tip: You can still use `use_oidc: true` for authentication in any of the above examples.
 
 ## Contributing
 
